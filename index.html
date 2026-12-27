@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keylux RGB - Gojo Hollow Purple</title>
+  <style>
+    :root {
+      --bg: #07070c;
+      --panel: #11121c;
+      --border: #23253a;
+      --text: #eef0ff;
+      --muted: #9397b5;
+      --accent: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #151026 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 20px;
+    }
+
+    .header {
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #3b82f6, #c084fc, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Khung bàn phím mô phỏng Aula F75 */
+    .keyboard-shell {
+      position: relative;
+      background: linear-gradient(180deg, #1b1c26, #0f1017);
+      border: 1px solid #2b2d42;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 40px rgba(168, 85, 247, 0.12);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .keyboard-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 780px;
+    }
+
+    .kb-row {
+      display: flex;
+      gap: 6px;
+      height: 44px;
+    }
+
+    .key {
+      position: relative;
+      border-radius: 7px;
+      background: #14151f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+      user-select: none;
+      transition: transform 0.08s ease;
+    }
+
+    .key.knob {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3a3d52, #12131c);
+      border: 2px solid #484c66;
+    }
+
+    .key.spacer {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Canvas nguồn xuất LED */
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #ledCanvas {
+      width: 360px;
+      height: 120px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #000;
+      box-shadow: 0 0 25px rgba(168, 85, 247, 0.15);
+    }
+
+    /* Chế độ toàn màn hình chỉ hiển thị dải LED (cho Keylux / SignalRGB / quay GIF) */
+    body.pure-mode {
+      padding: 0;
+      background: #000;
+    }
+    body.pure-mode .header,
+    body.pure-mode .keyboard-shell,
+    body.pure-mode .controls,
+    body.pure-mode .canvas-label {
+      display: none;
+    }
+    body.pure-mode #ledCanvas {
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      border-radius: 0;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: center;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .ctrl-group strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      grid-column: 1 / -1;
+      padding-top: 4px;
+    }
+
+    button {
+      background: #1d1f33;
+      color: var(--text);
+      border: 1px solid #323654;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #272142;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      border-color: transparent;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .status {
+      font-size: 0.78rem;
+      color: #c084fc;
+      margin-left: auto;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>KEYLUX • GOJO HOLLOW PURPLE</h1>
+    <p>Hiệu ứng LED 5 pha: Xanh/Đỏ tụ lực → Hội tụ → Va chạm Hồng tím → Nén lực → Bùng nổ Hư Thức: Tử</p>
+  </div>
+
+  <!-- Mô phỏng bàn phím 75% -->
+  <div class="keyboard-shell">
+    <div id="keyboard" class="keyboard-grid"></div>
+  </div>
+
+  <!-- Canvas LED chuẩn nguồn -->
+  <div class="canvas-wrap">
+    <span class="canvas-label" style="font-size: 0.78rem; color: #9397b5;">
+      LED Matrix Canvas (nhấn phím <b>F</b> để bật/tắt chế độ Full Canvas)
+    </span>
+    <canvas id="ledCanvas" width="320" height="120"></canvas>
+  </div>
+
+  <!-- Bảng điều khiển -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <span>Tốc độ hiệu ứng: <strong id="speedVal">1.0x</strong></span>
+      <input id="speed" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+    </div>
+
+    <div class="ctrl-group">
+      <span>Độ sáng LED: <strong id="brightVal">100%</strong></span>
+      <input id="brightness" type="range" min="0.4" max="1.4" step="0.05" value="1.0" />
+    </div>
+
+    <div class="ctrl-group">
+      <span>Cường độ hạt năng lượng: <strong id="sparkVal">Cao</strong></span>
+      <input id="sparks" type="range" min="0" max="40" step="2" value="24" />
+    </div>
+
+    <div class="btn-row">
+      <button id="swapBtn">Đảo Xanh / Đỏ (Trái ↔ Phải)</button>
+      <button id="pureBtn">Chế độ Full Canvas (F)</button>
+      <button id="recordBtn" class="primary">Quay 1 vòng lặp (.webm → đổi GIF)</button>
+      <span id="statusText" class="status">Đang chạy</span>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. CẤU HÌNH LAYOUT BÀN PHÍM 75% (AULA F75)
+    // ==============================
+    const LAYOUT_75 = [
+      [
+        { l: "ESC", w: 1 }, { l: "F1", w: 1 }, { l: "F2", w: 1 }, { l: "F3", w: 1 }, { l: "F4", w: 1 },
+        { l: "F5", w: 1 }, { l: "F6", w: 1 }, { l: "F7", w: 1 }, { l: "F8", w: 1 }, { l: "F9", w: 1 },
+        { l: "F10", w: 1 }, { l: "F11", w: 1 }, { l: "F12", w: 1 }, { l: "DEL", w: 1 }, { l: "", w: 1.15, knob: true }
+      ],
+      [
+        { l: "`", w: 1 }, { l: "1", w: 1 }, { l: "2", w: 1 }, { l: "3", w: 1 }, { l: "4", w: 1 },
+        { l: "5", w: 1 }, { l: "6", w: 1 }, { l: "7", w: 1 }, { l: "8", w: 1 }, { l: "9", w: 1 },
+        { l: "0", w: 1 }, { l: "-", w: 1 }, { l: "=", w: 1 }, { l: "BKSP", w: 2 }, { l: "HOME", w: 1 }
+      ],
+      [
+        { l: "TAB", w: 1.5 }, { l: "Q", w: 1 }, { l: "W", w: 1 }, { l: "E", w: 1 }, { l: "R", w: 1 },
+        { l: "T", w: 1 }, { l: "Y", w: 1 }, { l: "U", w: 1 }, { l: "I", w: 1 }, { l: "O", w: 1 },
+        { l: "P", w: 1 }, { l: "[", w: 1 }, { l: "]", w: 1 }, { l: "\\", w: 1.5 }, { l: "PGUP", w: 1 }
+      ],
+      [
+        { l: "CAPS", w: 1.75 }, { l: "A", w: 1 }, { l: "S", w: 1 }, { l: "D", w: 1 }, { l: "F", w: 1 },
+        { l: "G", w: 1 }, { l: "H", w: 1 }, { l: "J", w: 1 }, { l: "K", w: 1 }, { l: "L", w: 1 },
+        { l: ";", w: 1 }, { l: "'", w: 1 }, { l: "ENTER", w: 2.25 }, { l: "PGDN", w: 1 }
+      ],
+      [
+        { l: "SHIFT", w: 2.25 }, { l: "Z", w: 1 }, { l: "X", w: 1 }, { l: "C", w: 1 }, { l: "V", w: 1 },
+        { l: "B", w: 1 }, { l: "N", w: 1 }, { l: "M", w: 1 }, { l: ",", w: 1 }, { l: ".", w: 1 },
+        { l: "/", w: 1 }, { l: "SHIFT", w: 1.75 }, { l: "↑", w: 1 }, { l: "END", w: 1 }
+      ],
+      [
+        { l: "CTRL", w: 1.25 }, { l: "WIN", w: 1.25 }, { l: "ALT", w: 1.25 },
+        { l: "SPACE", w: 6.25 },
+        { l: "ALT", w: 1 }, { l: "FN", w: 1 }, { l: "CTRL", w: 1 },
+        { l: "←", w: 1 }, { l: "↓", w: 1 }, { l: "→", w: 1 }
+      ]
+    ];
+
+    const kbEl = document.getElementById("keyboard");
+    const keyNodes = [];
+
+    LAYOUT_75.forEach((row, rIdx) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      const totalUnits = row.reduce((sum, k) => sum + k.w, 0);
+      let cursor = 0;
+
+      row.forEach((k) => {
+        const el = document.createElement("div");
+        el.className = "key" + (k.knob ? " knob" : "");
+        el.style.flex = `${k.w} 1 0%`;
+        el.textContent = k.l;
+        rowEl.appendChild(el);
+
+        const cx = (cursor + k.w / 2) / totalUnits;
+        const cy = (rIdx + 0.5) / LAYOUT_75.length;
+        cursor += k.w;
+
+        if (!k.knob) {
+          keyNodes.push({ el, cx, cy });
+        }
+      });
+
+      kbEl.appendChild(rowEl);
+    });
+
+    // ==============================
+    // 2. ENGINE HIỆU ỨNG GOJO HOLLOW PURPLE
+    // ==============================
+    const canvas = document.getElementById("ledCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const LOOP_SECONDS = 5.0; // Chu kỳ 5 giây khớp đoạn đầu video
+    let speed = 1.0;
+    let brightness = 1.0;
+    let sparkCount = 24;
+    let swapSides = false; // Mặc định: Trái Xanh - Phải Đỏ đúng như trên phím trong video
+    let elapsed = 0;
+    let lastTs = performance.now();
+
+    // Tạo hạt năng lượng cố định để vòng lặp mượt
+    const particles = Array.from({ length: 40 }, (_, i) => ({
+      angle: (i / 40) * Math.PI * 2 + (i % 3) * 0.17,
+      speed: 0.45 + ((i * 37) % 100) / 110,
+      size: 4 + (i % 5) * 2.5,
+      phase: (i * 0.23) % 1
+    }));
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp01((x - e0) / (e1 - e0));
+      return t * t * (3 - 2 * t);
+    }
+
+    function drawOrb(x, y, radius, innerRgba, midRgba) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      g.addColorStop(0, innerRgba);
+      g.addColorStop(0.45, midRgba);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function renderFrame(u) {
+      // Nền đen sâu
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#030308";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.globalCompositeOperation = "lighter";
+
+      const leftBlue = !swapSides;
+      const blueInner = (a) => `rgba(80, 175, 255, ${a})`;
+      const blueMid   = (a) => `rgba(0, 75, 255, ${a * 0.85})`;
+      const redInner  = (a) => `rgba(255, 70, 90, ${a})`;
+      const redMid    = (a) => `rgba(220, 0, 35, ${a * 0.85})`;
+
+      // --- PHA 1 & 2: TỤ LỰC & HỘI TỤ (0.00 -> 0.68) ---
+      if (u < 0.72) {
+        const converge = smoothstep(0.28, 0.64, u);
+        const fadeOut = 1 - smoothstep(0.62, 0.72, u);
+        const pulse = 0.88 + 0.12 * Math.sin(u * Math.PI * 16);
+
+        const lx = W * (0.20 + 0.27 * converge);
+        const rx = W * (0.80 - 0.27 * converge);
+        const radius = W * (0.34 - 0.04 * converge) * pulse;
+
+        // Quả cầu trái
+        drawOrb(
+          lx, H * 0.5, radius,
+          leftBlue ? blueInner(0.95 * fadeOut) : redInner(0.95 * fadeOut),
+          leftBlue ? blueMid(0.9 * fadeOut) : redMid(0.9 * fadeOut)
+        );
+
+        // Quả cầu phải
+        drawOrb(
+          rx, H * 0.5, radius,
+          leftBlue ? redInner(0.95 * fadeOut) : blueInner(0.95 * fadeOut),
+          leftBlue ? redMid(0.9 * fadeOut) : blueMid(0.9 * fadeOut)
+        );
+      }
+
+      // --- PHA 3: VA CHẠM HỒNG TÍM TẠI TÂM (0.50 -> 0.75) ---
+      if (u >= 0.48 && u <= 0.76) {
+        const clashIn = smoothstep(0.48, 0.64, u);
+        const clashOut = 1 - smoothstep(0.66, 0.76, u);
+        const intensity = clashIn * clashOut;
+
+        drawOrb(
+          W * 0.5, H * 0.5, W * (0.24 + 0.12 * clashIn),
+          `rgba(255, 190, 255, ${0.95 * intensity})`,
+          `rgba(232, 40, 220, ${0.92 * intensity})`
+        );
+      }
+
+      // --- PHA 4: NÉN NĂNG LƯỢNG XANH CHÀM (0.68 -> 0.82) ---
+      if (u >= 0.68 && u <= 0.83) {
+        const impIn = smoothstep(0.68, 0.75, u);
+        const impOut = 1 - smoothstep(0.77, 0.83, u);
+        const a = impIn * impOut;
+
+        // Ánh sáng xanh chàm phủ nhẹ toàn phím rồi co về tâm
+        ctx.fillStyle = `rgba(35, 30, 145, ${0.55 * a})`;
+        ctx.fillRect(0, 0, W, H);
+        drawOrb(
+          W * 0.5, H * 0.5, W * (0.38 - 0.24 * impIn),
+          `rgba(165, 130, 255, ${0.9 * a})`,
+          `rgba(65, 35, 220, ${0.8 * a})`
+        );
+      }
+
+      // --- PHA 5: BÙNG NỔ HƯ THỨC: TỬ (HOLLOW PURPLE BURST) (0.78 -> 1.00) ---
+      if (u >= 0.78) {
+        const p = clamp01((u - 0.78) / 0.22);
+        const burst = smoothstep(0.0, 0.35, p);
+        const tail = 1 - smoothstep(0.78, 1.0, p);
+        const power = burst * tail;
+
+        // Nền tím rực phủ toàn bộ bàn phím
+        ctx.fillStyle = `rgba(128, 34, 215, ${0.72 * power})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sóng xung kích tím neon + lõi trắng tím mở rộng từ tâm
+        const waveR = W * (0.15 + 0.75 * Math.pow(p, 0.7));
+        drawOrb(
+          W * 0.5, H * 0.5, waveR,
+          `rgba(255, 238, 255, ${1.0 * power})`,
+          `rgba(185, 75, 255, ${0.95 * power})`
+        );
+
+        // Hạt năng lượng bắn tỏa ra xung quanh
+        for (let i = 0; i < sparkCount; i++) {
+          const pt = particles[i];
+          const dist = (p * 0.95 + pt.phase * 0.25) * W * 0.62 * pt.speed;
+          const sx = W * 0.5 + Math.cos(pt.angle) * dist;
+          const sy = H * 0.5 + Math.sin(pt.angle) * dist * 0.55;
+          drawOrb(
+            sx, sy, pt.size * (1.2 - p * 0.4),
+            `rgba(255, 230, 255, ${0.85 * power})`,
+            `rgba(170, 60, 255, ${0.6 * power})`
+          );
+        }
+      }
+    }
+
+    // Đồng bộ màu từ Canvas sang từng phím trên layout 75%
+    function syncKeyboardPreview() {
+      const img = ctx.getImageData(0, 0, W, H).data;
+
+      for (const node of keyNodes) {
+        const px = Math.min(W - 1, Math.max(0, Math.floor(node.cx * W)));
+        const py = Math.min(H - 1, Math.max(0, Math.floor(node.cy * H)));
+        const idx = (py * W + px) * 4;
+
+        const r = Math.min(255, Math.round(img[idx] * brightness));
+        const g = Math.min(255, Math.round(img[idx + 1] * brightness));
+        const b = Math.min(255, Math.round(img[idx + 2] * brightness));
+
+        node.el.style.background = `rgb(${Math.max(18, r * 0.45)}, ${Math.max(19, g * 0.45)}, ${Math.max(28, b * 0.45)})`;
+        node.el.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.85)`;
+        node.el.style.boxShadow = `0 0 14px rgba(${r}, ${g}, ${b}, 0.78), inset 0 0 10px rgba(${r}, ${g}, ${b}, 0.55)`;
+        node.el.style.textShadow = `0 0 8px rgba(${r}, ${g}, ${b}, 0.95)`;
+      }
+    }
+
+    function tick(now) {
+      const dt = (now - lastTs) / 1000;
+      lastTs = now;
+      elapsed = (elapsed + dt * speed) % LOOP_SECONDS;
+
+      const u = elapsed / LOOP_SECONDS;
+      renderFrame(u);
+      if (!document.body.classList.contains("pure-mode")) {
+        syncKeyboardPreview();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // ==============================
+    // 3. ĐIỀU KHIỂN & XUẤT VIDEO VÒNG LẶP (.WEBM -> GIF)
+    // ==============================
+    const speedInput = document.getElementById("speed");
+    const brightInput = document.getElementById("brightness");
+    const sparksInput = document.getElementById("sparks");
+    const statusText = document.getElementById("statusText");
+
+    speedInput.addEventListener("input", (e) => {
+      speed = parseFloat(e.target.value);
+      document.getElementById("speedVal").textContent = `${speed.toFixed(1)}x`;
+    });
+
+    brightInput.addEventListener("input", (e) => {
+      brightness = parseFloat(e.target.value);
+      document.getElementById("brightVal").textContent = `${Math.round(brightness * 100)}%`;
+    });
+
+    sparksInput.addEventListener("input", (e) => {
+      sparkCount = parseInt(e.target.value, 10);
+      document.getElementById("sparkVal").textContent =
+        sparkCount === 0 ? "Tắt" : sparkCount < 16 ? "Vừa" : "Cao";
+    });
+
+    document.getElementById("swapBtn").addEventListener("click", () => {
+      swapSides = !swapSides;
+      statusText.textContent = swapSides ? "Trái Đỏ • Phải Xanh" : "Trái Xanh • Phải Đỏ";
+    });
+
+    function togglePureMode() {
+      document.body.classList.toggle("pure-mode");
+    }
+    document.getElementById("pureBtn").addEventListener("click", togglePureMode);
+    window.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "f") togglePureMode();
+    });
+
+    document.getElementById("recordBtn").addEventListener("click", () => {
+      if (typeof MediaRecorder === "undefined") {
+        statusText.textContent = "Trình duyệt không hỗ trợ ghi trực tiếp";
+        return;
+      }
+
+      const durationMs = (LOOP_SECONDS / speed) * 1000;
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "gojo-hollow-purple-keylux.webm";
+        a.click();
+        URL.revokeObjectURL(url);
+        statusText.textContent = "Đã tải xong .webm (đổi sang .gif để nạp Aula F75)";
+      };
+
+      elapsed = 0; // Reset về đầu vòng lặp để cắt nối mượt
+      recorder.start();
+      statusText.textContent = `Đang quay 1 vòng lặp (${(durationMs / 1000).toFixed(1)}s)...`;
+
+      setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, durationMs);
+    });
+  </script>
+</body>
+</html>
