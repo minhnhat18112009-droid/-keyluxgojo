@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keylux RGB - Ice Blue & Pastel Pink Ripple</title>
+  <style>
+    :root {
+      --bg: #080b14;
+      --panel: #101524;
+      --border: #242d47;
+      --text: #eef3ff;
+      --muted: #9aa7c7;
+      --accent: #ec7ce8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #171d33 0%, var(--bg) 62%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 18px;
+    }
+
+    .header { text-align: center; }
+
+    .header h1 {
+      font-size: 1.45rem;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #9be2ff, #f5efff, #ff8fe0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      font-size: 0.87rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Khung bàn phím mô phỏng 75% (mặc định keycap trắng xuyên LED giống video) */
+    .keyboard-shell {
+      position: relative;
+      background: linear-gradient(180deg, #cfd8e8, #9ca8bf);
+      border: 1px solid #e4ecfa;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 42px rgba(155, 226, 255, 0.16);
+      max-width: 100%;
+      overflow-x: auto;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    body.dark-caps .keyboard-shell {
+      background: linear-gradient(180deg, #1b1e29, #101219);
+      border-color: #2c334a;
+    }
+
+    .keyboard-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 780px;
+    }
+
+    .kb-row {
+      display: flex;
+      gap: 6px;
+      height: 44px;
+    }
+
+    .key {
+      position: relative;
+      border-radius: 7px;
+      background: #e6ecf5;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #252b3b;
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.06s ease;
+    }
+
+    .key.pressed { transform: translateY(1.5px) scale(0.97); }
+
+    body.dark-caps .key {
+      background: #141722;
+      color: rgba(255, 255, 255, 0.9);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .key.knob {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f3f6fc, #98a2b8);
+      border: 2px solid #cbd3e3;
+      cursor: default;
+    }
+
+    body.dark-caps .key.knob {
+      background: radial-gradient(circle at 35% 35%, #3d4259, #131520);
+      border-color: #4b506b;
+    }
+
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #ledCanvas {
+      width: 360px;
+      height: 120px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #000;
+      box-shadow: 0 0 28px rgba(155, 226, 255, 0.22);
+      cursor: pointer;
+    }
+
+    body.pure-mode {
+      padding: 0;
+      background: #000;
+    }
+    body.pure-mode .header,
+    body.pure-mode .keyboard-shell,
+    body.pure-mode .controls,
+    body.pure-mode .canvas-label {
+      display: none;
+    }
+    body.pure-mode #ledCanvas {
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      border-radius: 0;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: center;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .ctrl-group strong { color: var(--text); font-weight: 600; }
+
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      grid-column: 1 / -1;
+      padding-top: 4px;
+      align-items: center;
+    }
+
+    button {
+      background: #1a2136;
+      color: var(--text);
+      border: 1px solid #313c5e;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); background: #262242; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+
+    button.primary {
+      background: linear-gradient(135deg, #5eb8ff, #d96be8);
+      color: #0b0e18;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    button.primary:hover { filter: brightness(1.07); }
+
+    .status {
+      font-size: 0.78rem;
+      color: #b7dcff;
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>KEYLUX • ICE BLUE &amp; PASTEL PINK</h1>
+    <p>Nền xanh băng nhạt kết hợp sóng hồng tím – trắng dịu (nhấn/gõ phím để test phản hồi trực tiếp)</p>
+  </div>
+
+  <div class="keyboard-shell">
+    <div id="keyboard" class="keyboard-grid"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <span class="canvas-label" style="font-size: 0.78rem; color: #9aa7c7;">
+      LED Matrix Canvas (bấm đúp vào ô màu để mở Full Canvas, nhấn <b>Esc</b> để thoát)
+    </span>
+    <canvas id="ledCanvas" width="320" height="120"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <span>Tốc độ hiệu ứng: <strong id="speedVal">1.0x</strong></span>
+      <input id="speed" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+    </div>
+
+    <div class="ctrl-group">
+      <span>Độ sáng nền: <strong id="brightVal">100%</strong></span>
+      <input id="brightness" type="range" min="0.5" max="1.35" step="0.05" value="1.0" />
+    </div>
+
+    <div class="ctrl-group">
+      <span>Độ đậm Hồng / Tím: <strong id="pinkVal">75%</strong></span>
+      <input id="pinkMix" type="range" min="0.2" max="1.0" step="0.05" value="0.75" />
+    </div>
+
+    <div class="btn-row">
+      <button id="modeBtn">Kiểu: Sóng trôi + Giả lập gõ</button>
+      <button id="capBtn">Keycap: Trắng</button>
+      <button id="pureBtn">Full Canvas</button>
+      <button id="recordBtn" class="primary">Quay 1 vòng lặp (.webm → đổi GIF)</button>
+      <span id="statusText" class="status">Đang chạy</span>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. LAYOUT BÀN PHÍM 75% (AULA F75)
+    // ==============================
+    const LAYOUT_75 = [
+      [
+        { l: "ESC", c: "Escape", w: 1 }, { l: "F1", c: "F1", w: 1 }, { l: "F2", c: "F2", w: 1 },
+        { l: "F3", c: "F3", w: 1 }, { l: "F4", c: "F4", w: 1 }, { l: "F5", c: "F5", w: 1 },
+        { l: "F6", c: "F6", w: 1 }, { l: "F7", c: "F7", w: 1 }, { l: "F8", c: "F8", w: 1 },
+        { l: "F9", c: "F9", w: 1 }, { l: "F10", c: "F10", w: 1 }, { l: "F11", c: "F11", w: 1 },
+        { l: "F12", c: "F12", w: 1 }, { l: "DEL", c: "Delete", w: 1 }, { l: "", c: "", w: 1.15, knob: true }
+      ],
+      [
+        { l: "`", c: "Backquote", w: 1 }, { l: "1", c: "Digit1", w: 1 }, { l: "2", c: "Digit2", w: 1 },
+        { l: "3", c: "Digit3", w: 1 }, { l: "4", c: "Digit4", w: 1 }, { l: "5", c: "Digit5", w: 1 },
+        { l: "6", c: "Digit6", w: 1 }, { l: "7", c: "Digit7", w: 1 }, { l: "8", c: "Digit8", w: 1 },
+        { l: "9", c: "Digit9", w: 1 }, { l: "0", c: "Digit0", w: 1 }, { l: "-", c: "Minus", w: 1 },
+        { l: "=", c: "Equal", w: 1 }, { l: "BKSP", c: "Backspace", w: 2 }, { l: "HOME", c: "Home", w: 1 }
+      ],
+      [
+        { l: "TAB", c: "Tab", w: 1.5 }, { l: "Q", c: "KeyQ", w: 1 }, { l: "W", c: "KeyW", w: 1 },
+        { l: "E", c: "KeyE", w: 1 }, { l: "R", c: "KeyR", w: 1 }, { l: "T", c: "KeyT", w: 1 },
+        { l: "Y", c: "KeyY", w: 1 }, { l: "U", c: "KeyU", w: 1 }, { l: "I", c: "KeyI", w: 1 },
+        { l: "O", c: "KeyO", w: 1 }, { l: "P", c: "KeyP", w: 1 }, { l: "[", c: "BracketLeft", w: 1 },
+        { l: "]", c: "BracketRight", w: 1 }, { l: "\\", c: "Backslash", w: 1.5 }, { l: "PGUP", c: "PageUp", w: 1 }
+      ],
+      [
+        { l: "CAPS", c: "CapsLock", w: 1.75 }, { l: "A", c: "KeyA", w: 1 }, { l: "S", c: "KeyS", w: 1 },
+        { l: "D", c: "KeyD", w: 1 }, { l: "F", c: "KeyF", w: 1 }, { l: "G", c: "KeyG", w: 1 },
+        { l: "H", c: "KeyH", w: 1 }, { l: "J", c: "KeyJ", w: 1 }, { l: "K", c: "KeyK", w: 1 },
+        { l: "L", c: "KeyL", w: 1 }, { l: ";", c: "Semicolon", w: 1 }, { l: "'", c: "Quote", w: 1 },
+        { l: "ENTER", c: "Enter", w: 2.25 }, { l: "PGDN", c: "PageDown", w: 1 }
+      ],
+      [
+        { l: "SHIFT", c: "ShiftLeft", w: 2.25 }, { l: "Z", c: "KeyZ", w: 1 }, { l: "X", c: "KeyX", w: 1 },
+        { l: "C", c: "KeyC", w: 1 }, { l: "V", c: "KeyV", w: 1 }, { l: "B", c: "KeyB", w: 1 },
+        { l: "N", c: "KeyN", w: 1 }, { l: "M", c: "KeyM", w: 1 }, { l: ",", c: "Comma", w: 1 },
+        { l: ".", c: "Period", w: 1 }, { l: "/", c: "Slash", w: 1 }, { l: "SHIFT", c: "ShiftRight", w: 1.75 },
+        { l: "↑", c: "ArrowUp", w: 1 }, { l: "END", c: "End", w: 1 }
+      ],
+      [
+        { l: "CTRL", c: "ControlLeft", w: 1.25 }, { l: "WIN", c: "MetaLeft", w: 1.25 },
+        { l: "ALT", c: "AltLeft", w: 1.25 }, { l: "SPACE", c: "Space", w: 6.25 },
+        { l: "ALT", c: "AltRight", w: 1 }, { l: "FN", c: "Fn", w: 1 },
+        { l: "CTRL", c: "ControlRight", w: 1 }, { l: "←", c: "ArrowLeft", w: 1 },
+        { l: "↓", c: "ArrowDown", w: 1 }, { l: "→", c: "ArrowRight", w: 1 }
+      ]
+    ];
+
+    const kbEl = document.getElementById("keyboard");
+    const keyNodes = [];
+    const codeMap = new Map();
+
+    LAYOUT_75.forEach((row, rIdx) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      const totalUnits = row.reduce((sum, k) => sum + k.w, 0);
+      let cursor = 0;
+
+      row.forEach((k) => {
+        const el = document.createElement("div");
+        el.className = "key" + (k.knob ? " knob" : "");
+        el.style.flex = `${k.w} 1 0%`;
+        el.textContent = k.l;
+        rowEl.appendChild(el);
+
+        const cx = (cursor + k.w / 2) / totalUnits;
+        const cy = (rIdx + 0.5) / LAYOUT_75.length;
+        cursor += k.w;
+
+        if (!k.knob) {
+          const node = { el, cx, cy };
+          keyNodes.push(node);
+          if (k.c) codeMap.set(k.c, node);
+          el.addEventListener("pointerdown", () => {
+            spawnLiveRipple(cx, cy);
+            el.classList.add("pressed");
+            setTimeout(() => el.classList.remove("pressed"), 140);
+          });
+        }
+      });
+
+      kbEl.appendChild(rowEl);
+    });
+
+    // ==============================
+    // 2. ENGINE NỀN XANH BĂNG & SÓNG HỒNG TÍM
+    // ==============================
+    const canvas = document.getElementById("ledCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const LOOP_SECONDS = 6.0;
+    let speed = 1.0;
+    let brightness = 1.0;
+    let pinkMix = 0.75;
+    let simulateTyping = true;
+    let isRecording = false;
+    let elapsed = 0;
+    let lastTs = performance.now();
+
+    // 4 đợt gợn sóng lặp kín trong chu kỳ 6 giây
+    const SIM_RIPPLES = [
+      { t: 0.04, x: 0.42, y: 0.78, dur: 0.28 }, // V/B/N/Space (trắng sáng + hồng loang)
+      { t: 0.29, x: 0.49, y: 0.44, dur: 0.30 }, // T/Y/G/H/J (hồng tím giữa phím)
+      { t: 0.55, x: 0.78, y: 0.36, dur: 0.28 }, // Rìa phải
+      { t: 0.79, x: 0.23, y: 0.52, dur: 0.28 }  // W/E/S/D/F
+    ];
+
+    const liveRipples = [];
+
+    function spawnLiveRipple(nx, ny) {
+      liveRipples.push({ x: nx, y: ny, age: 0, maxAge: 1.05 });
+      if (liveRipples.length > 10) liveRipples.shift();
+    }
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+    function col(r, g, b, a) {
+      const k = brightness;
+      return `rgba(${Math.min(255, Math.round(r * k))}, ${Math.min(255, Math.round(g * k))}, ${Math.min(255, Math.round(b * k))}, ${clamp01(a)})`;
+    }
+
+    function drawSoftBlob(x, y, r, colorInner, colorOuter) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, colorInner);
+      g.addColorStop(1, colorOuter);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawRipple(nx, ny, p) {
+      const x = nx * W;
+      const y = ny * H;
+      const fade = Math.pow(1 - p, 1.35);
+
+      // Lõi trắng pha hồng nhạt ở điểm nhấn phím
+      const coreR = W * (0.06 + 0.17 * p);
+      drawSoftBlob(
+        x, y, coreR,
+        col(255, 228, 255, 0.92 * fade * (0.65 + 0.35 * pinkMix)),
+        col(255, 130, 235, 0)
+      );
+
+      // Vành sóng hồng tím lan rộng ra nền xanh băng
+      const ringR = Math.max(8, W * (0.04 + 0.38 * Math.pow(p, 0.85)));
+      const bandW = W * 0.10;
+      const outerR = ringR + bandW;
+      const s0 = Math.max(0, (ringR - bandW) / outerR);
+      const sPeak = ringR / outerR;
+
+      const rg = ctx.createRadialGradient(x, y, 0, x, y, outerR);
+      rg.addColorStop(0, col(240, 100, 235, 0));
+      rg.addColorStop(s0, col(240, 100, 235, 0));
+      rg.addColorStop(sPeak, col(255, 95, 220, 0.82 * fade * pinkMix));
+      rg.addColorStop(1, col(175, 115, 255, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function renderFrame(u, dt) {
+      ctx.globalCompositeOperation = "source-over";
+
+      // 1) Nền xanh băng - trắng lạnh mượt (lặp kín bằng hàm sin/cos)
+      const th = u * Math.PI * 2;
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, col(98, 165, 250, 1));
+      bg.addColorStop(0.5, col(128, 185, 255, 1));
+      bg.addColorStop(1, col(92, 148, 245, 1));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2) Mảng hồng phấn / tím lavender trôi êm ở hai bên và hàng phím trên
+      drawSoftBlob(
+        W * (0.22 + 0.16 * Math.cos(th)),
+        H * (0.26 + 0.18 * Math.sin(th)),
+        W * 0.36,
+        col(255, 120, 225, 0.62 * pinkMix),
+        col(255, 120, 225, 0)
+      );
+
+      drawSoftBlob(
+        W * (0.78 + 0.14 * Math.sin(th + 1.1)),
+        H * (0.62 + 0.22 * Math.cos(th + 1.1)),
+        W * 0.38,
+        col(210, 108, 255, 0.66 * pinkMix),
+        col(210, 108, 255, 0)
+      );
+
+      drawSoftBlob(
+        W * (0.50 + 0.24 * Math.sin(th * 2)),
+        H * (0.72 - 0.16 * Math.cos(th)),
+        W * 0.28,
+        col(225, 248, 255, 0.50),
+        col(180, 232, 255, 0)
+      );
+
+      // 3) Gợn sóng giả lập gõ phím
+      if (simulateTyping) {
+        for (const ev of SIM_RIPPLES) {
+          const age = ((u - ev.t) % 1 + 1) % 1;
+          if (age < ev.dur) {
+            drawRipple(ev.x, ev.y, age / ev.dur);
+          }
+        }
+      }
+
+      // 4) Phản hồi phím thật khi test trực tiếp trên web (tắt khi đang quay GIF)
+      if (!isRecording) {
+        for (let i = liveRipples.length - 1; i >= 0; i--) {
+          const lr = liveRipples[i];
+          lr.age += dt;
+          if (lr.age >= lr.maxAge) {
+            liveRipples.splice(i, 1);
+            continue;
+          }
+          drawRipple(lr.x, lr.y, lr.age / lr.maxAge);
+        }
+      }
+    }
+
+    function syncKeyboardPreview() {
+      const img = ctx.getImageData(0, 0, W, H).data;
+      const darkCaps = document.body.classList.contains("dark-caps");
+
+      for (const node of keyNodes) {
+        const px = Math.min(W - 1, Math.max(0, Math.floor(node.cx * W)));
+        const py = Math.min(H - 1, Math.max(0, Math.floor(node.cy * H)));
+        const idx = (py * W + px) * 4;
+
+        const r = img[idx];
+        const g = img[idx + 1];
+        const b = img[idx + 2];
+
+        if (darkCaps) {
+          node.el.style.background = `rgb(${Math.max(18, Math.round(r * 0.42))}, ${Math.max(20, Math.round(g * 0.42))}, ${Math.max(30, Math.round(b * 0.42))})`;
+          node.el.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.85)`;
+          node.el.style.boxShadow = `0 0 13px rgba(${r}, ${g}, ${b}, 0.72), inset 0 0 9px rgba(${r}, ${g}, ${b}, 0.45)`;
+          node.el.style.textShadow = `0 0 7px rgba(${r}, ${g}, ${b}, 0.9)`;
+        } else {
+          const tr = Math.min(255, Math.round(215 * 0.45 + r * 0.55));
+          const tg = Math.min(255, Math.round(220 * 0.45 + g * 0.55));
+          const tb = Math.min(255, Math.round(235 * 0.45 + b * 0.55));
+          node.el.style.background = `rgb(${tr}, ${tg}, ${tb})`;
+          node.el.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.95)`;
+          node.el.style.boxShadow = `0 0 15px rgba(${r}, ${g}, ${b}, 0.88), inset 0 0 12px rgba(${r}, ${g}, ${b}, 0.58)`;
+          node.el.style.textShadow = `0 0 6px rgba(${r}, ${g}, ${b}, 0.75)`;
+        }
+      }
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      elapsed = (elapsed + dt * speed) % LOOP_SECONDS;
+
+      renderFrame(elapsed / LOOP_SECONDS, dt);
+      if (!document.body.classList.contains("pure-mode")) {
+        syncKeyboardPreview();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // ==============================
+    // 3. ĐIỀU KHIỂN, TEST GÕ PHÍM & XUẤT FILE (.WEBM)
+    // ==============================
+    const speedInput = document.getElementById("speed");
+    const brightInput = document.getElementById("brightness");
+    const pinkInput = document.getElementById("pinkMix");
+    const modeBtn = document.getElementById("modeBtn");
+    const capBtn = document.getElementById("capBtn");
+    const pureBtn = document.getElementById("pureBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const statusText = document.getElementById("statusText");
+
+    speedInput.addEventListener("input", (e) => {
+      speed = parseFloat(e.target.value);
+      document.getElementById("speedVal").textContent = `${speed.toFixed(1)}x`;
+    });
+
+    brightInput.addEventListener("input", (e) => {
+      brightness = parseFloat(e.target.value);
+      document.getElementById("brightVal").textContent = `${Math.round(brightness * 100)}%`;
+    });
+
+    pinkInput.addEventListener("input", (e) => {
+      pinkMix = parseFloat(e.target.value);
+      document.getElementById("pinkVal").textContent = `${Math.round(pinkMix * 100)}%`;
+    });
+
+    modeBtn.addEventListener("click", () => {
+      simulateTyping = !simulateTyping;
+      modeBtn.textContent = simulateTyping
+        ? "Kiểu: Sóng trôi + Giả lập gõ"
+        : "Kiểu: Chỉ sóng trôi êm";
+    });
+
+    capBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark-caps");
+      capBtn.textContent = document.body.classList.contains("dark-caps")
+        ? "Keycap: Đen"
+        : "Keycap: Trắng";
+    });
+
+    function togglePureMode() {
+      document.body.classList.toggle("pure-mode");
+    }
+    pureBtn.addEventListener("click", togglePureMode);
+    canvas.addEventListener("dblclick", togglePureMode);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("pure-mode")) {
+        document.body.classList.remove("pure-mode");
+        return;
+      }
+      const node = codeMap.get(e.code);
+      if (node && !e.repeat) {
+        spawnLiveRipple(node.cx, node.cy);
+        node.el.classList.add("pressed");
+        setTimeout(() => node.el.classList.remove("pressed"), 140);
+      }
+    });
+
+    let lastDownloadUrl = null;
+
+    function pickSupportedMimeType() {
+      const candidates = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+        "video/mp4"
+      ];
+      return candidates.find((type) =>
+        typeof MediaRecorder.isTypeSupported === "function" &&
+        MediaRecorder.isTypeSupported(type)
+      ) || "";
+    }
+
+    function showManualDownloadLink(url, ext, sizeKB) {
+      let link = document.getElementById("manualDownloadLink");
+      if (!link) {
+        link = document.createElement("a");
+        link.id = "manualDownloadLink";
+        link.style.cssText =
+          "display:inline-block;padding:9px 14px;border-radius:8px;" +
+          "background:#22c55e;color:#052e16;font-weight:700;font-size:0.84rem;text-decoration:none;";
+        recordBtn.insertAdjacentElement("afterend", link);
+      }
+      link.href = url;
+      link.download = `ice-pink-ripple-keylux.${ext}`;
+      link.textContent = `Tải file (${sizeKB} KB)`;
+    }
+
+    recordBtn.addEventListener("click", () => {
+      if (typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") {
+        statusText.textContent = "Trình duyệt không hỗ trợ ghi trực tiếp (dùng Chrome/Edge)";
+        return;
+      }
+
+      if (lastDownloadUrl) {
+        URL.revokeObjectURL(lastDownloadUrl);
+        lastDownloadUrl = null;
+      }
+      const oldLink = document.getElementById("manualDownloadLink");
+      if (oldLink) oldLink.remove();
+
+      const mimeType = pickSupportedMimeType();
+      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+      const durationMs = (LOOP_SECONDS / speed) * 1000;
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+
+      let recorder;
+      try {
+        recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
+      } catch (err) {
+        stream.getTracks().forEach((t) => t.stop());
+        statusText.textContent = "Lỗi khởi tạo bộ quay: " + err.message;
+        return;
+      }
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onerror = () => {
+        isRecording = false;
+        recordBtn.disabled = false;
+        stream.getTracks().forEach((t) => t.stop());
+        statusText.textContent = "Lỗi khi quay video";
+      };
+
+      recorder.onstop = () => {
+        isRecording = false;
+        recordBtn.disabled = false;
+        stream.getTracks().forEach((t) => t.stop());
+
+        if (!chunks.length) {
+          statusText.textContent = "Không thu được dữ liệu (giữ tab mở khi quay)";
+          return;
+        }
+
+        const blobType = mimeType || `video/${ext}`;
+        const blob = new Blob(chunks, { type: blobType });
+        const sizeKB = Math.max(1, Math.round(blob.size / 1024));
+        const url = URL.createObjectURL(blob);
+        lastDownloadUrl = url;
+
+        showManualDownloadLink(url, ext, sizeKB);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ice-pink-ripple-keylux.${ext}`;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1000);
+
+        statusText.textContent = `Xong (${sizeKB} KB). Nếu chưa tự tải, bấm nút xanh.`;
+      };
+
+      elapsed = 0;
+      isRecording = true;
+      try {
+        recorder.start(250);
+      } catch (err) {
+        isRecording = false;
+        stream.getTracks().forEach((t) => t.stop());
+        statusText.textContent = "Không thể bắt đầu quay: " + err.message;
+        return;
+      }
+
+      recordBtn.disabled = true;
+      statusText.textContent = `Đang quay 1 vòng lặp (${(durationMs / 1000).toFixed(1)}s)...`;
+
+      setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, durationMs + 80);
+    });
+  </script>
+</body>
+</html>
